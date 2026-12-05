@@ -721,39 +721,33 @@ async function updatePushTags() {
     if (!oneSignalReady || !window.OneSignal) return;
     
     try {
-        // 1. Получаем список тегов, которые мы устанавливали в прошлый раз
+        const favs = getFavorites();
+        // Если избранного нет, но есть открытая группа, добавляем её
+        const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
+        
+        // Приводим к нижнему регистру
+        const uniqueTargets = [...new Set(targets.map(t => normalizeCell(t).toLowerCase()))];
+        // 1. Очищаем ВСЕ старые теги, которые могли остаться
         let oldTagsRaw = localStorage.getItem('btt_active_push_tags');
         let oldTags = oldTagsRaw ? JSON.parse(oldTagsRaw) : [];
-
-        // 2. Формируем список новых тегов на основе актуального избранного
-        const favs = getFavorites();
-        const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
-        const uniqueTargets = [...new Set(targets.map(t => normalizeCell(t).toLowerCase()))];
         
+        for (const oldTag of oldTags) {
+            await OneSignal.User.removeTag(oldTag);
+        }
+
+        // 2. Добавляем новые теги
         let newTags = [];
         for (const target of uniqueTargets) {
-            // Создаем безопасный ключ (заменяем пробелы и спецсимволы)
             const safeKey = `target_${target.replace(/[^\p{L}\p{N}]/gu, '_')}`;
             newTags.push(safeKey);
+            await OneSignal.User.addTag(safeKey, "active");
         }
 
-        // 3. Удаляем старые теги, которых больше нет в новом списке
-        for (const oldTag of oldTags) {
-            if (!newTags.includes(oldTag)) {
-                await OneSignal.User.removeTag(oldTag);
-            }
-        }
-
-        // 4. Добавляем новые теги
-        for (const newTag of newTags) {
-            await OneSignal.User.addTag(newTag, "active");
-        }
-
-        // 5. Сохраняем актуальный список тегов в память
+        // 3. Сохраняем новый список активных тегов в память браузера
         localStorage.setItem('btt_active_push_tags', JSON.stringify(newTags));
-
+        
     } catch (e) {
-        console.error('Ошибка обновления тегов OneSignal:', e);
+        console.error('Ошибка обновления тега OneSignal:', e);
     }
 }
 // ==========================================
