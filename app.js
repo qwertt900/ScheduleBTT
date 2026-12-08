@@ -170,10 +170,6 @@ async function updateNextLessonWidget() {
         let isDistance = cleanSubject.includes('до') || cleanSubject.includes('дистант') ||
                  cleanRoom.includes('до') || cleanRoom.includes('дистант');
 
-        // Если в аудитории стоит -ДО, убираем это, чтобы не выводить на экран
-        if (roomStr.toLowerCase().includes('до') || roomStr.toLowerCase().includes('дистант')) {
-            roomStr = ''; 
-        }
         let timeStr = getTimeForPair(pairNum, ourDay, isDistance);
         if (!timeStr) continue;
 
@@ -556,25 +552,19 @@ async function loadSchedule() {
         if (currentType === 'group' && group.toLowerCase() !== currentName.toLowerCase()) continue;
         if (currentType === 'teacher' && teacher.toLowerCase() !== currentName.toLowerCase()) continue;
 
-                // 1. Проверяем "до" и в предмете, и в аудитории
+        // 1. Проверяем "до" и в предмете, и в аудитории
         let cleanSubject = subject.toLowerCase().replace(/[^а-яёa-z]/g, '');
         let cleanRoom = room.toLowerCase().replace(/[^а-яёa-z]/g, '');
         
         let isDistance = cleanSubject.includes('до') || cleanSubject.includes('дистант') ||
                          cleanRoom.includes('до') || cleanRoom.includes('дистант');
                          
-        // 2. Если в аудитории написано "-ДО", очищаем её для вывода
-        let displayRoom = room;
-        if (cleanRoom.includes('до') || cleanRoom.includes('дистант')) {
-            displayRoom = ''; // или можно написать '-'
-        }
-
         let timeStr = getTimeForPair(pairNum, ourDay, isDistance);
 
         lessonsArray.push({
             pairNum: pairNum,
             subject: subject,
-            room: displayRoom, // <-- Используем очищенную аудиторию
+            room: room, 
             displayTeacher: currentType === 'teacher' ? group : teacher,
             timeStr: timeStr
         });
