@@ -163,7 +163,17 @@ async function updateNextLessonWidget() {
         if (currentType === 'teacher' && teacher.toLowerCase() !== currentName.toLowerCase()) continue;
 
         // Получаем время пары
-        let isDistance = subject.toLowerCase().includes('(до)') || subject.toLowerCase().includes('дистант');
+        let roomStr = row[7] || ''; // Берем аудиторию
+        let cleanSubject = subject.toLowerCase().replace(/[^а-яёa-z]/g, '');
+        let cleanRoom = roomStr.toLowerCase().replace(/[^а-яёa-z]/g, '');
+
+        let isDistance = cleanSubject.includes('до') || cleanSubject.includes('дистант') ||
+                 cleanRoom.includes('до') || cleanRoom.includes('дистант');
+
+        // Если в аудитории стоит -ДО, убираем это, чтобы не выводить на экран
+        if (roomStr.toLowerCase().includes('до') || roomStr.toLowerCase().includes('дистант')) {
+            roomStr = ''; 
+        }
         let timeStr = getTimeForPair(pairNum, ourDay, isDistance);
         if (!timeStr) continue;
 
