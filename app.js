@@ -431,9 +431,21 @@ function openSchedule(type, name, keepDate = false) {
 }
 function goToLastSchedule() {
     if (currentName === '') {
+        // Если группа не выбрана, кидаем на выбор группы
         showScreen('screen-groups');
     } else {
-    showScreen('screen-schedule');
+        // Обновляем заголовок перед показом экрана
+        document.getElementById('schedule-type').innerText = currentType === 'group' ? 'Группа' : 'Преподаватель';
+        document.getElementById('schedule-name').innerText = currentName;
+        
+        // Обновляем звездочку (избранное)
+        updateFavoriteUI();
+        
+        // Показываем экран
+        showScreen('screen-schedule');
+        
+        // Загружаем расписание (если оно не загружено, или просто обновляем)
+        loadSchedule();
     }
 }
 function filterList(listId, query) {
