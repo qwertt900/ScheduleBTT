@@ -375,141 +375,141 @@ async function loadGroups() {
             let cleanCheck = g.replace(/[\s\-—_.,]+/g, '');
             if (cleanCheck !== '' && !g.includes('undefined')) uniqueGroups.add(g);
         });
-allGroups = Array.from(uniqueGroups).sort();
-document.getElementById('group-list').innerHTML = allGroups.map(g =>
-    `<div class="grid-item" onclick="openSchedule('group', '${escapeHtml(g)}')">${escapeHtml(g)}</div>`
-).join('');
-} catch (e) {
-alert('Ошибка загрузки данных');
-}
-showLoader(false);
+        allGroups = Array.from(uniqueGroups).sort();
+        document.getElementById('group-list').innerHTML = allGroups.map(g =>
+        `<div class="grid-item" onclick="openSchedule('group', '${escapeHtml(g)}')">${escapeHtml(g)}</div>`
+        ).join('');
+        } catch (e) {
+    alert('Ошибка загрузки данных');
+        }
+    showLoader(false);
 }
 async function loadTeachers() {
-showLoader(true);
-try {
-const last = await fetchSheet(RANGE_TEACHER_LAST);
-const first = await fetchSheet(RANGE_TEACHER_FIRST);
-const middle = await fetchSheet(RANGE_TEACHER_MIDDLE);
-const uniqueTeachers = new Set();
-for (let i = 0; i < last.length; i++) {
-let l = last.at(i) ? last.at(i).at(0) : "";
-let f = first.at(i) ? first.at(i).at(0) : "";
-let m = middle.at(i) ? middle.at(i).at(0) : "";
-let full = (l + ' ' + f + ' ' + m).replace(/\s+/g, ' ').trim();
-let cleanCheck = full.replace(/[\s-—_.,]+/g, '');
-if (cleanCheck !== '' && !full.includes('undefined') && full !== '- - -') {
-uniqueTeachers.add(full);
-}
-}
-allTeachers = Array.from(uniqueTeachers).sort();
-document.getElementById('teacher-list').innerHTML = allTeachers.map(t =>
-    `<li onclick="openSchedule('teacher', '${escapeHtml(t)}')">${escapeHtml(t)}</li>`
-).join('');
-} catch (e) {
-alert('Ошибка загрузки данных');
-}
-showLoader(false);
+    showLoader(true);
+    try {
+        const last = await fetchSheet(RANGE_TEACHER_LAST);
+        const first = await fetchSheet(RANGE_TEACHER_FIRST);
+        const middle = await fetchSheet(RANGE_TEACHER_MIDDLE);
+        const uniqueTeachers = new Set();
+        for (let i = 0; i < last.length; i++) {
+            let l = last.at(i) ? last.at(i).at(0) : "";
+            let f = first.at(i) ? first.at(i).at(0) : "";
+            let m = middle.at(i) ? middle.at(i).at(0) : "";
+            let full = (l + ' ' + f + ' ' + m).replace(/\s+/g, ' ').trim();
+            let cleanCheck = full.replace(/[\s-—_.,]+/g, '');
+            if (cleanCheck !== '' && !full.includes('undefined') && full !== '- - -') {
+                uniqueTeachers.add(full);
+            }
+        }
+        allTeachers = Array.from(uniqueTeachers).sort();
+        document.getElementById('teacher-list').innerHTML = allTeachers.map(t =>
+        `<li onclick="openSchedule('teacher', '${escapeHtml(t)}')">${escapeHtml(t)}</li>`
+        ).join('');
+    } catch (e) {
+        alert('Ошибка загрузки данных');
+    }
+    showLoader(false);
 }
 function openSchedule(type, name, keepDate = false) {
-currentType = type;
-currentName = normalizeCell(name);
-document.getElementById('schedule-type').innerText = type === 'group' ? 'Группа' : 'Преподаватель';
-document.getElementById('schedule-name').innerText = name;
-if (!keepDate) currentDate = new Date();
-saveState();
-updateFavoriteUI();
-updateWeekUI();
-updatePushTags();
-showScreen('screen-schedule');
-loadSchedule();
+    currentType = type;
+    currentName = normalizeCell(name);
+    document.getElementById('schedule-type').innerText = type === 'group' ? 'Группа' : 'Преподаватель';
+    document.getElementById('schedule-name').innerText = name;
+    if (!keepDate) currentDate = new Date();
+    saveState();
+    updateFavoriteUI();
+    updateWeekUI();
+    updatePushTags();
+    showScreen('screen-schedule');
+    loadSchedule();
 }
 function goToLastSchedule() {
-if (currentName === '') {
-showScreen('screen-groups');
-} else {
-showScreen('screen-schedule');
-}
+    if (currentName === '') {
+        showScreen('screen-groups');
+    } else {
+    showScreen('screen-schedule');
+    }
 }
 function filterList(listId, query) {
-const parent = document.getElementById(listId);
-const items = parent.children;
-query = query.toLowerCase();
-for (let item of items) {
-item.style.display = item.innerText.toLowerCase().includes(query) ? '' : 'none';
-}
+    const parent = document.getElementById(listId);
+    const items = parent.children;
+    query = query.toLowerCase();
+    for (let item of items) {
+        item.style.display = item.innerText.toLowerCase().includes(query) ? '' : 'none';
+    }
 }
 function goBack() {
-if (currentType === 'group') showScreen('screen-groups');
-else if (currentType === 'teacher') showScreen('screen-teachers');
-else showScreen('screen-main');
+    if (currentType === 'group') showScreen('screen-groups');
+    else if (currentType === 'teacher') showScreen('screen-teachers');
+    else showScreen('screen-main');
 }
 // ---- РАБОТА С ДАТАМИ ----
 function getMonday(d) {
-d = new Date(d);
-var day = d.getDay(), diff = d.getDate() - day + (day == 0 ? -6 : 1);
-return new Date(d.setDate(diff));
+    d = new Date(d);
+    var day = d.getDay(), diff = d.getDate() - day + (day == 0 ? -6 : 1);
+    return new Date(d.setDate(diff));
 }
 function updateWeekUI() {
-const monday = getMonday(currentDate);
-const daysContainer = document.getElementById('days-container');
-if (!daysContainer) return;
-let html = '';
-const dayNames = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-for (let i = 0; i < 6; i++) {
-let d = new Date(monday);
-d.setDate(monday.getDate() + i);
-let isActive = d.getDate() === currentDate.getDate() && d.getMonth() === currentDate.getMonth();
-html += `<div class="day-item ${isActive ? 'active' : ''}" onclick="selectDay(${d.getTime()})">
-    <div class="day-name">${dayNames[i]}</div>
-    <div class="day-num">${d.getDate()}</div>
-</div>`;
-}
-daysContainer.innerHTML = html;
-let saturday = new Date(monday);
-saturday.setDate(monday.getDate() + 5);
-const opt = { day: 'numeric', month: 'short' };
-let strMon = monday.toLocaleDateString('ru-RU', opt).replace('.', '');
-let strSat = saturday.toLocaleDateString('ru-RU', opt).replace('.', '');
-document.getElementById('week-range').innerText = strMon + ' – ' + strSat + '.';
+    const monday = getMonday(currentDate);
+    const daysContainer = document.getElementById('days-container');
+    if (!daysContainer) return;
+    let html = '';
+    const dayNames = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    for (let i = 0; i < 6; i++) {
+        let d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        let isActive = d.getDate() === currentDate.getDate() && d.getMonth() === currentDate.getMonth();
+        html += `<div class="day-item ${isActive ? 'active' : ''}" onclick="selectDay(${d.getTime()})">
+        <div class="day-name">${dayNames[i]}</div>
+        <div class="day-num">${d.getDate()}</div>
+        </div>`;
+    }
+    daysContainer.innerHTML = html;
+    let saturday = new Date(monday);
+    saturday.setDate(monday.getDate() + 5);
+    const opt = { day: 'numeric', month: 'short' };
+    let strMon = monday.toLocaleDateString('ru-RU', opt).replace('.', '');
+    let strSat = saturday.toLocaleDateString('ru-RU', opt).replace('.', '');
+    document.getElementById('week-range').innerText = strMon + ' – ' + strSat + '.';
 }
 function selectDay(timestamp) {
-currentDate = new Date(timestamp);
-saveState();
-updateWeekUI();
-loadSchedule();
+    currentDate = new Date(timestamp);
+    saveState();
+    updateWeekUI();
+    loadSchedule();
 }
 function changeWeek(delta) {
-currentDate.setDate(currentDate.getDate() + (delta * 7));
-saveState();
-updateWeekUI();
-loadSchedule();
+    currentDate.setDate(currentDate.getDate() + (delta * 7));
+    saveState();
+    updateWeekUI();
+    loadSchedule();
 }
 function getTimeForPair(pairNum, dayOfWeek, isDistance) {
-if (isDistance) {
-switch (pairNum) {
-case "1": return "8:30–9:30"; case "2": return "9:40–10:40";
-case "3": return "10:50–11:50"; case "4": return "12:00–13:00";
-default: return "";
-}
-}
-if (dayOfWeek === 1) {
-switch (pairNum) {
-case "0": return "8:30–9:15"; case "1": return "9:20–10:50";
-case "2": return "11:00–12:30"; case "3": return "13:15–14:45";
-case "4": return "14:55–16:25"; default: return "";
-}
-}
-if (dayOfWeek === 6) {
-switch (pairNum) {
-case "1": return "8:30–10:00"; case "2": return "10:10–11:40";
-case "3": return "11:50–13:20"; default: return "";
-}
-}
-switch (pairNum) {
-case "1": return "8:30–10:00"; case "2": return "10:10–11:40";
-case "3": return "12:25–13:55"; case "4": return "14:05–15:35";
-default: return "";
-}
+    if (isDistance) {
+    switch (pairNum) {
+        case "1": return "8:30–9:30"; case "2": return "9:40–10:40";
+        case "3": return "10:50–11:50"; case "4": return "12:00–13:00";
+        default: return "";
+    }
+    }
+    if (dayOfWeek === 1) {
+        switch (pairNum) {
+            case "0": return "8:30–9:15"; case "1": return "9:20–10:50";
+            case "2": return "11:00–12:30"; case "3": return "13:15–14:45";
+            case "4": return "14:55–16:25"; default: return "";
+        }
+    }
+    if (dayOfWeek === 6) {
+        switch (pairNum) {
+            case "1": return "8:30–10:00"; case "2": return "10:10–11:40";
+            case "3": return "11:50–13:20"; default: return "";
+        }
+    }
+    switch (pairNum) {
+        case "1": return "8:30–10:00"; case "2": return "10:10–11:40";
+        case "3": return "12:25–13:55"; case "4": return "14:05–15:35";
+        default: return "";
+    }
 }
 async function loadSchedule() {
     showLoader(true);
@@ -546,7 +546,10 @@ async function loadSchedule() {
         if (currentType === 'group' && group.toLowerCase() !== currentName.toLowerCase()) continue;
         if (currentType === 'teacher' && teacher.toLowerCase() !== currentName.toLowerCase()) continue;
 
-        let isDistance = subject.toLowerCase().includes('(до)') || subject.toLowerCase().includes('дистант');
+        // Убираем из названия предмета все символы, кроме букв, и переводим в нижний регистр
+        let cleanSubject = subject.toLowerCase().replace(/[^а-яёa-z]/g, '');
+        // Проверяем, есть ли там 'до' или 'дистант'
+        let isDistance = cleanSubject.includes('до') || cleanSubject.includes('дистант');
         let timeStr = getTimeForPair(pairNum, ourDay, isDistance);
 
         lessonsArray.push({
@@ -590,8 +593,8 @@ async function loadSchedule() {
     showLoader(false);
 }
 function showLoader(show) {
-const loader = document.getElementById('loader');
-if (loader) loader.classList.toggle('active', show);
+    const loader = document.getElementById('loader');
+    if (loader) loader.classList.toggle('active', show);
 }
 // ==========================================
 // ОБНОВЛЕНИЕ ДАННЫХ (pull-to-refresh)
