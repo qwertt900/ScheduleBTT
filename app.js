@@ -556,16 +556,25 @@ async function loadSchedule() {
         if (currentType === 'group' && group.toLowerCase() !== currentName.toLowerCase()) continue;
         if (currentType === 'teacher' && teacher.toLowerCase() !== currentName.toLowerCase()) continue;
 
-        // Убираем из названия предмета все символы, кроме букв, и переводим в нижний регистр
+                // 1. Проверяем "до" и в предмете, и в аудитории
         let cleanSubject = subject.toLowerCase().replace(/[^а-яёa-z]/g, '');
-        // Проверяем, есть ли там 'до' или 'дистант'
-        let isDistance = cleanSubject.includes('до') || cleanSubject.includes('дистант');
+        let cleanRoom = room.toLowerCase().replace(/[^а-яёa-z]/g, '');
+        
+        let isDistance = cleanSubject.includes('до') || cleanSubject.includes('дистант') ||
+                         cleanRoom.includes('до') || cleanRoom.includes('дистант');
+                         
+        // 2. Если в аудитории написано "-ДО", очищаем её для вывода
+        let displayRoom = room;
+        if (cleanRoom.includes('до') || cleanRoom.includes('дистант')) {
+            displayRoom = ''; // или можно написать '-'
+        }
+
         let timeStr = getTimeForPair(pairNum, ourDay, isDistance);
 
         lessonsArray.push({
             pairNum: pairNum,
             subject: subject,
-            room: room,
+            room: displayRoom, // <-- Используем очищенную аудиторию
             displayTeacher: currentType === 'teacher' ? group : teacher,
             timeStr: timeStr
         });
