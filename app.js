@@ -151,13 +151,18 @@ function getNotificationsEnabled() {
 
 async function toggleNotifications() {
     console.log("Кнопка нажата! Переключаем уведомления...");
+    
     const enabled = !getNotificationsEnabled();
     
     if (enabled) {
         try {
+            console.log("Запрашиваем разрешение у браузера...");
             const permission = await Notification.requestPermission();
+            console.log("Разрешение получено:", permission); // <-- Покажет, разрешил ли браузер
+
             if (permission === 'granted') {
                 localStorage.setItem('btt_notifications', 'on');
+                console.log("Разрешение есть, идем дальше...");
                 await subscribeToPushNotifications();
             } else {
                 alert('Разрешение на уведомления заблокировано. Включите его в настройках браузера.');
