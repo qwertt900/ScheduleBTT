@@ -150,6 +150,7 @@ function getNotificationsEnabled() {
 }
 
 async function toggleNotifications() {
+    console.log("Кнопка нажата! Переключаем уведомления...");
     const enabled = !getNotificationsEnabled();
     
     if (enabled) {
