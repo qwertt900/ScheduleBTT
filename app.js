@@ -178,7 +178,7 @@ async function subscribeToPushNotifications() {
         // Обрати внимание: путь должен быть абсолютным от корня сайта
         const swUrl = new URL('/ScheduleBTT/firebase-messaging-sw.js', window.location.origin).href;
         
-        const registration = await navigator.serviceWorker.register(swUrl);
+        const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
         console.log("Service Worker зарегистрирован:", registration);
 
         // 2. Ждем, пока он активируется (это важно!)

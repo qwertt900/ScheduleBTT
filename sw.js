@@ -1,9 +1,5 @@
-// ==========================================
-// SW.JS (Только кэширование, без OneSignal)
-// ==========================================
-
-// Меняй эту версию при каждом обновлении файлов (app.js, style.css и т.д.)
-const CACHE_NAME = 'btt-schedule-v52'; 
+// sw.js (Только кэширование)
+const CACHE_NAME = 'btt-schedule-v54'; 
 
 const ASSETS = [
   './',
@@ -12,18 +8,16 @@ const ASSETS = [
   './app.js',
   './logo.png',
   './manifest.json',
-  './firebase-messaging-sw.js' // <-- Добавили файл для пушек Firebase
+  './firebase-messaging-sw.js'
 ];
 
-// Установка: сохраняем файлы в кэш
 self.addEventListener('install', (e) => {
-  self.skipWaiting(); 
+  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
 });
 
-// Активация: удаляем старые версии кэша
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -38,13 +32,9 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Перехват запросов (Fetch)
 self.addEventListener('fetch', (e) => {
-  // Кэшируем только GET-запросы
   if (e.request.method !== 'GET') return;
-  
-  // Не кэшируем запросы к Google API и Firebase (они всегда должны идти в сеть)
-  if (e.request.url.includes('googleapis.com') || e.request.url.includes('firebase') || e.request.url.includes('googleusercontent')) return;
+  if (e.request.url.includes('googleapis.com') || e.request.url.includes('firebase')) return;
 
   e.respondWith(
     fetch(e.request)

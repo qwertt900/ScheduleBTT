@@ -14,15 +14,12 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
-// Обработка фоновых сообщений
 messaging.onBackgroundMessage((payload) => {
     console.log('[firebase-messaging-sw.js] Получено фоновое сообщение ', payload);
-    
     const notificationTitle = payload.data.title;
     const notificationOptions = {
         body: payload.data.body,
         icon: '/logo.png'
     };
-
     self.registration.showNotification(notificationTitle, notificationOptions);
 });
