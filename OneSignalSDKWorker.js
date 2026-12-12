@@ -3,7 +3,7 @@
 // ==========================================
 
 // Меняй эту версию при каждом обновлении файлов (app.js, style.css и т.д.)
-const CACHE_NAME = 'btt-schedule-v50'; 
+const CACHE_NAME = 'btt-schedule-v52'; 
 
 const ASSETS = [
   './',

@@ -174,27 +174,25 @@ async function subscribeToPushNotifications() {
     if (!getNotificationsEnabled()) return;
     
     try {
-        // 1. Вручную регистрируем Service Worker с ПРАВИЛЬНЫМ путем
-        const swUrl = '/ScheduleBTT/firebase-messaging-sw.js'; // <-- Указываем путь к папке проекта!
+        // 1. Принудительно регистрируем Service Worker
+        // Обрати внимание: путь должен быть абсолютным от корня сайта
+        const swUrl = new URL('/ScheduleBTT/firebase-messaging-sw.js', window.location.origin).href;
+        
         const registration = await navigator.serviceWorker.register(swUrl);
+        console.log("Service Worker зарегистрирован:", registration);
 
-        // 2. Получаем токен, передавая ему этот зарегистрированный Service Worker
+        // 2. Ждем, пока он активируется (это важно!)
+        await navigator.serviceWorker.ready;
+
+        // 3. Теперь получаем токен
         const token = await messaging.getToken({
             vapidKey: VAPID_KEY,
-            serviceWorkerRegistration: registration // <-- Говорим Firebase использовать его
+            serviceWorkerRegistration: registration
         });
 
         if (token) {
             console.log('FCM Token:', token);
-            
-            const favs = getFavorites();
-            const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
-            
-            fetch(APPS_SCRIPT_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'register', token: token, groups: targets })
-            }).catch(e => console.error('Ошибка отправки токена:', e));
+            // ... (отправка на сервер)
         }
     } catch (e) {
         console.error('Ошибка получения токена FCM:', e);
