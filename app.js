@@ -1,6 +1,29 @@
 const API_KEY = 'AIzaSyB20VY7WRY-Bkq66mH5wau-tWOWEgYtv1E';   
 const SPREADSHEET_ID = '1LsjCmsElzfQr2kJWn5JBeKVTh66bR7zxIOGZgqoFCAY';
-const ONESIGNAL_APP_ID = '835a2543-5500-41c9-b1dc-59c9f2d37420';
+
+// ==========================================
+// НАСТРОЙКИ FIREBASE (ЗАМЕНИ НА СВОИ)
+// ==========================================
+const firebaseConfig = {
+    apiKey: "AIzaSyALDtFd_N2A90Mtt8zyxT2rhRTvjd5-A3Y",
+    authDomain: "schedule-btt-b6a8e.firebaseapp.com",
+    projectId: "schedule-btt-b6a8e",
+    storageBucket: "schedule-btt-b6a8e.appspot.com",
+    messagingSenderId: "169812499308",
+    appId: "1:169812499308:android:eb1069f3fd6bc25d68b149"
+};
+
+// VAPID ключ, который ты сгенерировал в Firebase (Web Push certificates)
+const VAPID_KEY = "BCFzAmJAHnWH7p4njWjtXGjahYVjIN6jNRAy2W_qLrvCFTSrTjl3K2yA4HprtNhbSUQnoLg16zXnqIO1P4v-Nz4";
+
+// URL твоего Google Apps Script (тот, что заканчивается на /exec)
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykyej-GbO-l7P3KNUltA61HSZPzd6GU2xlnn5P4aa11oUyudIiu_GcYocK4M71iCAbSw/exec";
+
+// Инициализация Firebase
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+const messaging = firebase.messaging();
 
 const RANGE_GROUPS = "'Расписание'!E7:E";
 const RANGE_TEACHER_LAST = "'Расписание'!I7:I";
@@ -44,7 +67,8 @@ function saveFavorites(favs) {
     try {
         localStorage.setItem('btt_favorites', JSON.stringify(favs));
     } catch (e) {}
-    updatePushTags();
+    // При изменении избранного обновляем подписку на пуши
+    subscribeToPushNotifications(); 
 }
 
 function isFavorite(type, name) {
@@ -53,16 +77,14 @@ function isFavorite(type, name) {
 
 function toggleFavoriteForCurrent() {
     if (!currentType || !currentName) return;
-    
     let favs = getFavorites();
     const index = favs.findIndex(f => f.type === currentType && f.name === currentName);
     
     if (index > -1) {
-        favs.splice(index, 1); // Удаляем
+        favs.splice(index, 1);
     } else {
-        favs.push({ type: currentType, name: currentName }); // Добавляем
+        favs.push({ type: currentType, name: currentName });
     }
-    
     saveFavorites(favs);
     updateFavoriteUI();
     updateSettingsUI();
@@ -73,7 +95,6 @@ function updateFavoriteUI() {
     if (!btn) return;
     const fav = isFavorite(currentType, currentName);
     btn.textContent = fav ? '⭐' : '☆';
-    btn.title = fav ? 'Убрать из избранного' : 'Добавить в избранное';
 }
 
 // ---- ТЕМНАЯ ТЕМА ----
@@ -81,175 +102,99 @@ function getTheme() {
     try { return localStorage.getItem('btt_theme') || 'light'; }
     catch (e) { return 'light'; }
 }
-
 function setTheme(theme) {
     try { localStorage.setItem('btt_theme', theme); } catch (e) {}
     applyTheme(theme);
     updateSettingsUI();
 }
-
 function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
 }
-
 function applySavedTheme() {
     applyTheme(getTheme());
 }
 
-// ---- СОХРАНЕНИЕ СОСТОЯНИЯ ----
+// ---- СОСТОЯНИЕ ----
 function saveState() {
     try {
         localStorage.setItem('btt_state', JSON.stringify({
-            type: currentType,
-            name: currentName,
-            date: currentDate.getTime(),
-            screen: currentScreenId
+            type: currentType, name: currentName,
+            date: currentDate.getTime(), screen: currentScreenId
         }));
     } catch (e) {}
 }
-
 function restoreState() {
     try {
         const raw = localStorage.getItem('btt_state');
         if (!raw) return;
         const st = JSON.parse(raw);
         if (st) {
-            if (st.type && st.name) {
-                currentType = st.type;
-                currentName = st.name;
-            }
+            if (st.type && st.name) { currentType = st.type; currentName = st.name; }
             if (typeof st.date === 'number') currentDate = new Date(st.date);
             if (typeof st.screen === 'string') lastScreen = st.screen;
         }
     } catch (e) {}
 }
-async function updateNextLessonWidget() {
-    const widget = document.getElementById('next-lesson-widget');
-    if (!widget) return;
+
+// ---- УВЕДОМЛЕНИЯ (FIREBASE) ----
+function getNotificationsEnabled() {
+    try { return localStorage.getItem('btt_notifications') === 'on'; }
+    catch (e) { return false; }
+}
+
+async function toggleNotifications() {
+    const enabled = !getNotificationsEnabled();
     
-    // Если группа не выбрана, скрываем виджет
-    if (!currentType || !currentName) {
-        widget.style.display = 'none';
-        return;
-    }
-
-    if (!cachedData) return; // Ждем загрузки данных
-
-    const now = new Date();
-    const currentDay = now.getDate();
-    const currentMonth = now.getMonth() + 1;
-    const currentYear = now.getFullYear();
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
-    const currentTime = currentHour * 60 + currentMinute;
-
-    const jsDay = now.getDay();
-    const ourDay = jsDay === 0 ? 7 : jsDay;
-
-    let nextLesson = null;
-
-    for (let row of cachedData) {
-        if (!row || row.length < 5) continue;
-        let day = parseInt(row[0]), month = parseInt(row[1]), year = parseInt(row[2]);
-        if (day !== currentDay || month !== currentMonth || year !== currentYear) continue;
-
-        let pairNum = normalizeCell(row[3]);
-        let group = normalizeCell(row[4]);
-        let subject = normalizeCell(row[6]);
-        let room = normalizeCell(row[7]);
-        let teacher = normalizeCell((row[8] || '') + ' ' + (row[9] || '') + ' ' + (row[10] || ''));
-
-        if (currentType === 'group' && group.toLowerCase() !== currentName.toLowerCase()) continue;
-        if (currentType === 'teacher' && teacher.toLowerCase() !== currentName.toLowerCase()) continue;
-
-        // Получаем время пары
-        let roomStr = row[7] || ''; // Берем аудиторию
-        let cleanSubject = subject.toLowerCase().replace(/[^а-яёa-z]/g, '');
-        let cleanRoom = roomStr.toLowerCase().replace(/[^а-яёa-z]/g, '');
-
-        let isDistance = cleanSubject.includes('до') || cleanSubject.includes('дистант') ||
-                 cleanRoom.includes('до') || cleanRoom.includes('дистант');
-
-        let timeStr = getTimeForPair(pairNum, ourDay, isDistance);
-        if (!timeStr) continue;
-
-        // Парсим время начала пары
-        const [startHour, startMinute] = timeStr.split('–')[0].split(':').map(Number);
-        const startTime = startHour * 60 + startMinute;
-
-        // Если пара еще не началась (или идет прямо сейчас с запасом в 10 минут после начала)
-        if (startTime > currentTime - 10) {
-            if (!nextLesson || startTime < nextLesson.startTime) {
-                nextLesson = {
-                    startTime,
-                    timeStr,
-                    subject,
-                    teacher,
-                    room,
-                    pairNum
-                };
+    if (enabled) {
+        try {
+            const permission = await Notification.requestPermission();
+            if (permission === 'granted') {
+                localStorage.setItem('btt_notifications', 'on');
+                await subscribeToPushNotifications();
+            } else {
+                alert('Разрешение на уведомления заблокировано. Включите его в настройках браузера.');
+                localStorage.setItem('btt_notifications', 'off');
             }
+        } catch (e) {
+            console.error('Ошибка подписки:', e);
+            localStorage.setItem('btt_notifications', 'off');
         }
-    }
-
-    if (nextLesson) {
-        widget.style.display = 'block';
-        widget.innerHTML = `
-            <div class="widget-time">⏰ Ближайшая пара: ${nextLesson.timeStr}</div>
-            <div class="widget-subject">${nextLesson.pairNum}. ${escapeHtml(nextLesson.subject)}</div>
-            <div class="widget-info">
-                <span>👤 ${escapeHtml(currentType === 'teacher' ? 'Ваша пара' : nextLesson.teacher)}</span>
-                <span>🚪 ${escapeHtml(nextLesson.room)}</span>
-            </div>
-        `;
-        widget.onclick = () => openSchedule(currentType, currentName, true);
     } else {
-        widget.style.display = 'none'; // На сегодня пар больше нет
+        localStorage.setItem('btt_notifications', 'off');
+        // Отписаться от пушей
+        await subscribeToPushNotifications();
     }
-}
-window.onload = () => {
-    const options = { weekday: 'long', day: 'numeric', month: 'long' };
-    const mainDateEl = document.getElementById('current-date-main');
-    if (mainDateEl) {
-        mainDateEl.innerText = currentDate.toLocaleDateString('ru-RU', options);
-    }
-    
-    loadStats();
-    updateWeekUI();
-    
-    restoreState();
-    applySavedTheme();
-    updateSettingsUI();
-    
-    const screenToOpen = (lastScreen && document.getElementById(lastScreen)) ? lastScreen : 'screen-main';
-    
-    if (screenToOpen === 'screen-schedule' && currentType && currentName) {
-        document.getElementById('schedule-type').innerText = currentType === 'group' ? 'Группа' : 'Преподаватель';
-        document.getElementById('schedule-name').innerText = currentName;
-        updateFavoriteUI();
-        updateWeekUI();
-        showScreen('screen-schedule');
-        loadSchedule();
-    } else if (screenToOpen === 'screen-groups') {
-        showScreen('screen-groups');
-        if (allGroups.length === 0) loadGroups();
-    } else if (screenToOpen === 'screen-teachers') {
-        showScreen('screen-teachers');
-        if (allTeachers.length === 0) loadTeachers();
-    } else if (screenToOpen === 'screen-settings') {
-        showScreen('screen-settings');
-    } else {
-        showScreen('screen-main');
-    }
-    setTimeout(updateNextLessonWidget, 500); // Небольшая задержка, чтобы данные успели загрузиться
-};
-
-// ---- ЭКРАН НАСТРОЕК ----
-function showSettingsScreen() {
-    showScreen('screen-settings');
     updateSettingsUI();
 }
 
+// Отправка токена на сервер (в Apps Script)
+async function subscribeToPushNotifications() {
+    if (!getNotificationsEnabled()) return; // Если выключено, ничего не делаем
+    
+    try {
+        const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+        if (token) {
+            console.log('FCM Token:', token);
+            
+            // Отправляем токен и список групп из избранного в Apps Script
+            const favs = getFavorites();
+            const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
+            
+            // Отправляем на сервер (нужно будет настроить doPost в Apps Script)
+            fetch(APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'register', token: token, groups: targets })
+            }).catch(e => console.error('Ошибка отправки токена:', e));
+        }
+    } catch (e) {
+        console.error('Ошибка получения токена FCM:', e);
+    }
+}
+
+// ==========================================
+// UI И НАВИГАЦИЯ
+// ==========================================
 function updateSettingsUI() {
     const toggle = document.getElementById('theme-toggle');
     if (toggle) toggle.checked = getTheme() === 'dark';
@@ -263,11 +208,9 @@ function updateSettingsUI() {
         if (favs.length > 0) {
             list.innerHTML = favs.map((fav, i) => `
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;">
-                    <!-- Клик по тексту открывает расписание -->
                     <span onclick="openSchedule('${fav.type}', '${escapeHtml(fav.name)}')" style="flex: 1; cursor: pointer; display: flex; align-items: center;">
                         ⭐ ${escapeHtml(fav.name)}
                     </span>
-                    <!-- Клик по крестику только удаляет -->
                     <button class="btn-remove" onclick="event.preventDefault(); event.stopPropagation(); removeFavorite(${i});">✕</button>
                 </li>
             `).join('');
