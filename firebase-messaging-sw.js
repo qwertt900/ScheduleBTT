@@ -16,10 +16,18 @@ const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
     console.log('[firebase-messaging-sw.js] Получено фоновое сообщение ', payload);
-    const notificationTitle = payload.data.title;
+    
+    const notificationTitle = payload.data.title || 'Расписание БТТ';
     const notificationOptions = {
-        body: payload.data.body,
-        icon: '/logo.png'
+        body: payload.data.body || 'Новое уведомление',
+        icon: '/ScheduleBTT/logo.png', // <-- Важно: укажи правильный путь к картинке
+        badge: '/ScheduleBTT/logo.png',
+        vibrate: [200, 100, 200],
+        requireInteraction: true 
     };
-    self.registration.showNotification(notificationTitle, notificationOptions);
+
+    // Вызываем показ уведомления и ловим ошибки
+    self.registration.showNotification(notificationTitle, notificationOptions)
+        .then(() => console.log("Уведомление успешно показано!"))
+        .catch((err) => console.error("ОШИБКА показа уведомления:", err));
 });
