@@ -179,21 +179,35 @@ async function toggleNotifications() {
 }
 
 async function subscribeToPushNotifications() {
-    console.log("=== СТАРТ subscribeToPushNotifications ==="); // <-- Проверка запуска
+    console.log("=== СТАРТ subscribeToPushNotifications ===");
     
     if (!getNotificationsEnabled()) return;
     
     try {
-        console.log("1. Ждем Service Worker...");
+        // ⚠️ 1. ВРУЧНУЮ РЕГИСТРИРУЕМ SERVICE WORKER ДЛЯ FIREBASE
+        console.log("1. Регистрируем Service Worker...");
+        
+        // Формируем правильный путь: текущая папка + имя файла
+        const swUrl = new URL('./firebase-messaging-sw.js', window.location.href).href; 
+        console.log("Путь к файлу:", swUrl);
+
+        const registration = await navigator.serviceWorker.register(swUrl);
+        console.log("Service Worker зарегистрирован:", registration);
+
+        // 2. Ждем, пока он активируется
         await navigator.serviceWorker.ready;
         console.log("2. Service Worker готов!");
 
+        // 3. Получаем токен
         console.log("3. Запрашиваем токен у Firebase...");
-        const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+        const token = await messaging.getToken({ 
+            vapidKey: VAPID_KEY,
+            serviceWorkerRegistration: registration // <-- Передаем ему наш воркер
+        });
+        
         console.log("4. ТОКЕН ПОЛУЧЕН:", token);
         
         if (token) {
-            // Отправляем токен и группы в Apps Script
             const favs = getFavorites();
             const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
             
