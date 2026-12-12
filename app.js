@@ -211,12 +211,17 @@ async function subscribeToPushNotifications() {
             const favs = getFavorites();
             const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
             
+            // Отправляем на сервер (используем text/plain для обхода CORS)
             fetch(APPS_SCRIPT_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({ action: 'register', token: token, groups: targets })
-            }).then(() => console.log("5. Токен отправлен в Apps Script"))
-              .catch(e => console.error('Ошибка отправки токена:', e));
+            })
+            .then(response => {
+                if (response.ok) console.log("5. Токен отправлен в Apps Script");
+                else console.error("Ошибка сервера:", response.status);
+            })
+            .catch(e => console.error('Ошибка отправки токена:', e));
         }
     } catch (e) {
         console.error('❌ ОШИБКА получения токена FCM:', e);
