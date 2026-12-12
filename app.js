@@ -749,3 +749,94 @@ installBtn.style.display = 'none';
 window.addEventListener('appinstalled', () => {
 if (installBtn) installBtn.style.display = 'none';
 });
+// ==========================================
+// НАВИГАЦИЯ И НАСТРОЙКИ (ВОССТАНОВЛЕННЫЕ ФУНКЦИИ)
+// ==========================================
+
+function showSettingsScreen() {
+    showScreen('screen-settings');
+    updateSettingsUI();
+}
+
+function goToLastSchedule() {
+    if (currentName === '') {
+        showScreen('screen-groups');
+    } else {
+        document.getElementById('schedule-type').innerText = currentType === 'group' ? 'Группа' : 'Преподаватель';
+        document.getElementById('schedule-name').innerText = currentName;
+        updateFavoriteUI();
+        showScreen('screen-schedule');
+        loadSchedule();
+    }
+}
+
+// Переключатель темы
+function getTheme() {
+    try { return localStorage.getItem('btt_theme') || 'light'; }
+    catch (e) { return 'light'; }
+}
+
+function setTheme(theme) {
+    try { localStorage.setItem('btt_theme', theme); } catch (e) {}
+    applyTheme(theme);
+    updateSettingsUI();
+}
+
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+}
+
+function applySavedTheme() {
+    applyTheme(getTheme());
+}
+
+// Работа с уведомлениями (включатель в настройках)
+function getNotificationsEnabled() {
+    try { return localStorage.getItem('btt_notifications') === 'on'; }
+    catch (e) { return false; }
+}
+
+async function toggleNotifications() {
+    const enabled = !getNotificationsEnabled();
+    
+    if (enabled) {
+        try {
+            const permission = await Notification.requestPermission();
+            if (permission === 'granted') {
+                localStorage.setItem('btt_notifications', 'on');
+                await subscribeToPushNotifications();
+            } else {
+                alert('Разрешение на уведомления заблокировано. Включите его в настройках браузера.');
+                localStorage.setItem('btt_notifications', 'off');
+            }
+        } catch (e) {
+            console.error('Ошибка подписки:', e);
+            localStorage.setItem('btt_notifications', 'off');
+        }
+    } else {
+        localStorage.setItem('btt_notifications', 'off');
+        await subscribeToPushNotifications();
+    }
+    updateSettingsUI();
+}
+
+// Функция, которую мы добавили для отправки токена (она должна быть выше или здесь)
+async function subscribeToPushNotifications() {
+    if (!getNotificationsEnabled()) return;
+    try {
+        const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+        if (token) {
+            console.log('FCM Token:', token);
+            const favs = getFavorites();
+            const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
+            
+            fetch(APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'register', token: token, groups: targets })
+            }).catch(e => console.error('Ошибка отправки токена:', e));
+        }
+    } catch (e) {
+        console.error('Ошибка получения токена FCM:', e);
+    }
+}
