@@ -171,18 +171,25 @@ async function toggleNotifications() {
 
 // Отправка токена на сервер (в Apps Script)
 async function subscribeToPushNotifications() {
-    if (!getNotificationsEnabled()) return; // Если выключено, ничего не делаем
+    if (!getNotificationsEnabled()) return;
     
     try {
-        const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+        // 1. Вручную регистрируем Service Worker с ПРАВИЛЬНЫМ путем
+        const swUrl = '/ScheduleBTT/firebase-messaging-sw.js'; // <-- Указываем путь к папке проекта!
+        const registration = await navigator.serviceWorker.register(swUrl);
+
+        // 2. Получаем токен, передавая ему этот зарегистрированный Service Worker
+        const token = await messaging.getToken({
+            vapidKey: VAPID_KEY,
+            serviceWorkerRegistration: registration // <-- Говорим Firebase использовать его
+        });
+
         if (token) {
             console.log('FCM Token:', token);
             
-            // Отправляем токен и список групп из избранного в Apps Script
             const favs = getFavorites();
             const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
             
-            // Отправляем на сервер (нужно будет настроить doPost в Apps Script)
             fetch(APPS_SCRIPT_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
