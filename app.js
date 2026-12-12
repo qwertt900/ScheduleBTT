@@ -179,13 +179,21 @@ async function toggleNotifications() {
 }
 
 async function subscribeToPushNotifications() {
+    console.log("=== СТАРТ subscribeToPushNotifications ==="); // <-- Проверка запуска
+    
     if (!getNotificationsEnabled()) return;
+    
     try {
+        console.log("1. Ждем Service Worker...");
         await navigator.serviceWorker.ready;
+        console.log("2. Service Worker готов!");
 
+        console.log("3. Запрашиваем токен у Firebase...");
         const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+        console.log("4. ТОКЕН ПОЛУЧЕН:", token);
+        
         if (token) {
-            console.log('FCM Token:', token);
+            // Отправляем токен и группы в Apps Script
             const favs = getFavorites();
             const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
             
@@ -193,10 +201,11 @@ async function subscribeToPushNotifications() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'register', token: token, groups: targets })
-            }).catch(e => console.error('Ошибка отправки токена:', e));
+            }).then(() => console.log("5. Токен отправлен в Apps Script"))
+              .catch(e => console.error('Ошибка отправки токена:', e));
         }
     } catch (e) {
-        console.error('Ошибка получения токена FCM:', e);
+        console.error('❌ ОШИБКА получения токена FCM:', e);
     }
 }
 
