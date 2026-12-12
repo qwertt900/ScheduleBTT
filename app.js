@@ -18,7 +18,11 @@ const VAPID_KEY = "BCFzAmJAHnWH7p4njWjtXGjahYVjIN6jNRAy2W_qLrvCFTSrTjl3K2yA4Hprt
 
 // URL твоего Google Apps Script (тот, что заканчивается на /exec)
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykyej-GbO-l7P3KNUltA61HSZPzd6GU2xlnn5P4aa11oUyudIiu_GcYocK4M71iCAbSw/exec";
-
+const RANGE_GROUPS = "'Расписание'!E7:E";
+const RANGE_TEACHER_LAST = "'Расписание'!I7:I";
+const RANGE_TEACHER_FIRST = "'Расписание'!J7:J";
+const RANGE_TEACHER_MIDDLE = "'Расписание'!K7:K";
+const RANGE_SCHEDULE = "'Расписание'!A8:K"; 
 // Инициализация Firebase
 if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
