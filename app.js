@@ -146,6 +146,7 @@ async function toggleNotifications() {
     const enabled = !getNotificationsEnabled();
     
     if (enabled) {
+        // Включаем
         try {
             const permission = await Notification.requestPermission();
             if (permission === 'granted') {
@@ -160,10 +161,11 @@ async function toggleNotifications() {
             localStorage.setItem('btt_notifications', 'off');
         }
     } else {
+        // Выключаем
         localStorage.setItem('btt_notifications', 'off');
-        // Отписаться от пушей
-        await subscribeToPushNotifications();
+        // Здесь можно добавить отписку, но для Firebase достаточно просто перестать отправлять токен
     }
+    
     updateSettingsUI();
 }
 
@@ -840,3 +842,47 @@ async function subscribeToPushNotifications() {
         console.error('Ошибка получения токена FCM:', e);
     }
 }
+// ==========================================
+// ЗАПУСК ПРИЛОЖЕНИЯ ПРИ ЗАГРУЗКЕ
+// ==========================================
+window.onload = () => {
+    console.log("Приложение запущено!");
+    
+    // Ставим дату на главный экран
+    const options = { weekday: 'long', day: 'numeric', month: 'long' };
+    const mainDateEl = document.getElementById('current-date-main');
+    if (mainDateEl) {
+        mainDateEl.innerText = currentDate.toLocaleDateString('ru-RU', options);
+    }
+    
+    // ВОТ ЭТА СТРОКА ЗАГРУЖАЕТ СТАТИСТИКУ
+    loadStats(); 
+    
+    // Отрисовываем дни недели
+    updateWeekUI();
+    
+    // Восстанавливаем последнее состояние (тему, экран)
+    restoreState();
+    applySavedTheme();
+    updateSettingsUI();
+    
+    // Открываем нужный экран
+    const screenToOpen = (lastScreen && document.getElementById(lastScreen)) ? lastScreen : 'screen-main';
+    
+    if (screenToOpen === 'screen-schedule' && currentType && currentName) {
+        document.getElementById('schedule-type').innerText = currentType === 'group' ? 'Группа' : 'Преподаватель';
+        document.getElementById('schedule-name').innerText = currentName;
+        updateFavoriteUI();
+        updateWeekUI();
+        showScreen('screen-schedule');
+        loadSchedule();
+    } else if (screenToOpen === 'screen-groups') {
+        showScreen('screen-groups');
+    } else if (screenToOpen === 'screen-teachers') {
+        showScreen('screen-teachers');
+    } else if (screenToOpen === 'screen-settings') {
+        showScreen('screen-settings');
+    } else {
+        showScreen('screen-main');
+    }
+};
