@@ -174,17 +174,14 @@ async function subscribeToPushNotifications() {
     if (!getNotificationsEnabled()) return;
     
     try {
-        // 1. Принудительно регистрируем Service Worker
-        // Обрати внимание: путь должен быть абсолютным от корня сайта
+        // Формируем абсолютный путь к файлу в папке проекта
         const swUrl = new URL('/ScheduleBTT/firebase-messaging-sw.js', window.location.origin).href;
         
-        const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+        const registration = await navigator.serviceWorker.register(swUrl);
         console.log("Service Worker зарегистрирован:", registration);
 
-        // 2. Ждем, пока он активируется (это важно!)
         await navigator.serviceWorker.ready;
 
-        // 3. Теперь получаем токен
         const token = await messaging.getToken({
             vapidKey: VAPID_KEY,
             serviceWorkerRegistration: registration

@@ -1,5 +1,5 @@
 // sw.js (Только кэширование)
-const CACHE_NAME = 'btt-schedule-v54'; 
+const CACHE_NAME = 'btt-schedule-v55'; 
 
 const ASSETS = [
   './',
