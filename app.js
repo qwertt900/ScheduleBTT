@@ -681,3 +681,30 @@ window.onload = () => {
         showScreen('screen-main');
     }
 };
+// Показ баннера, если уведомления не включены
+function checkNotificationBanner() {
+    const banner = document.getElementById('notif-banner');
+    if (!banner) return;
+    
+    // Показываем баннер, если уведомления не включены и разрешение еще не запрашивалось
+    if (!getNotificationsEnabled() && Notification.permission === 'default') {
+        banner.style.display = 'flex';
+    } else {
+        banner.style.display = 'none';
+    }
+}
+
+// Обработчик кнопки на баннере
+async function enableNotificationsFromBanner() {
+    const banner = document.getElementById('notif-banner');
+    if (banner) banner.style.display = 'none';
+
+    // Включаем уведомления
+    localStorage.setItem('btt_notifications', 'on');
+    await toggleNotifications(); // Твоя функция запроса разрешения
+}
+
+// Вызываем проверку баннера при загрузке
+window.addEventListener('load', () => {
+    setTimeout(checkNotificationBanner, 2000); // Ждем 2 секунды и показываем баннер
+});
