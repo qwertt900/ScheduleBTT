@@ -4,30 +4,11 @@
 const API_KEY = 'AIzaSyB20VY7WRY-Bkq66mH5wau-tWOWEgYtv1E';   
 const SPREADSHEET_ID = '1LsjCmsElzfQr2kJWn5JBeKVTh66bR7zxIOGZgqoFCAY';
 
-const firebaseConfig = {
-    apiKey: "AIzaSyALDtFd_N2A90Mtt8zyxT2rhRTvjd5-A3Y",
-    authDomain: "schedule-btt-b6a8e.firebaseapp.com",
-    projectId: "schedule-btt-b6a8e",
-    storageBucket: "schedule-btt-b6a8e.appspot.com",
-    messagingSenderId: "169812499308",
-    appId: "1:169812499308:android:eb1069f3fd6bc25d68b149"
-};
-
-// VAPID ключ, который ты сгенерировал в Firebase (Web Push certificates)
-const VAPID_KEY = "BCFzAmJAHnWH7p4njWjtXGjahYVjIN6jNRAy2W_qLrvCFTSrTjl3K2yA4HprtNhbSUQnoLg16zXnqIO1P4v-Nz4";
-
-// URL твоего Google Apps Script (тот, что заканчивается на /exec)
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykyej-GbO-l7P3KNUltA61HSZPzd6GU2xlnn5P4aa11oUyudIiu_GcYocK4M71iCAbSw/exec";
 const RANGE_GROUPS = "'Расписание'!E7:E";
 const RANGE_TEACHER_LAST = "'Расписание'!I7:I";
 const RANGE_TEACHER_FIRST = "'Расписание'!J7:J";
 const RANGE_TEACHER_MIDDLE = "'Расписание'!K7:K";
 const RANGE_SCHEDULE = "'Расписание'!A8:K"; 
-// Инициализация Firebase
-if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-}
-const messaging = firebase.messaging();
 
 // ==========================================
 // 2. ПЕРЕМЕННЫЕ СОСТОЯНИЯ
@@ -72,7 +53,6 @@ function saveFavorites(favs) {
     try {
         localStorage.setItem('btt_favorites', JSON.stringify(favs));
     } catch (e) {}
-    subscribeToPushNotifications(); 
 }
 
 function isFavorite(type, name) {
@@ -142,101 +122,11 @@ function restoreState() {
 }
 
 // ==========================================
-// 6. УВЕДОМЛЕНИЯ (FIREBASE)
-// ==========================================
-function getNotificationsEnabled() {
-    try { return localStorage.getItem('btt_notifications') === 'on'; }
-    catch (e) { return false; }
-}
-
-async function toggleNotifications() {
-    console.log("Кнопка нажата! Переключаем уведомления...");
-    
-    const enabled = !getNotificationsEnabled();
-    
-    if (enabled) {
-        try {
-            console.log("Запрашиваем разрешение у браузера...");
-            const permission = await Notification.requestPermission();
-            console.log("Разрешение получено:", permission); // <-- Покажет, разрешил ли браузер
-
-            if (permission === 'granted') {
-                localStorage.setItem('btt_notifications', 'on');
-                console.log("Разрешение есть, идем дальше...");
-                await subscribeToPushNotifications();
-            } else {
-                alert('Разрешение на уведомления заблокировано. Включите его в настройках браузера.');
-                localStorage.setItem('btt_notifications', 'off');
-            }
-        } catch (e) {
-            console.error('Ошибка подписки:', e);
-            localStorage.setItem('btt_notifications', 'off');
-        }
-    } else {
-        localStorage.setItem('btt_notifications', 'off');
-    }
-    updateSettingsUI();
-}
-
-async function subscribeToPushNotifications() {
-    console.log("=== СТАРТ subscribeToPushNotifications ===");
-    
-    if (!getNotificationsEnabled()) return;
-    
-    try {
-        // ⚠️ 1. ВРУЧНУЮ РЕГИСТРИРУЕМ SERVICE WORKER ДЛЯ FIREBASE
-        console.log("1. Регистрируем Service Worker...");
-        
-        // Формируем правильный путь: текущая папка + имя файла
-        const swUrl = new URL('./firebase-messaging-sw.js', window.location.href).href; 
-        console.log("Путь к файлу:", swUrl);
-
-        const registration = await navigator.serviceWorker.register(swUrl);
-        console.log("Service Worker зарегистрирован:", registration);
-
-        // 2. Ждем, пока он активируется
-        await navigator.serviceWorker.ready;
-        console.log("2. Service Worker готов!");
-
-        // 3. Получаем токен
-        console.log("3. Запрашиваем токен у Firebase...");
-        const token = await messaging.getToken({ 
-            vapidKey: VAPID_KEY,
-            serviceWorkerRegistration: registration // <-- Передаем ему наш воркер
-        });
-        
-        console.log("4. ТОКЕН ПОЛУЧЕН:", token);
-        
-        if (token) {
-            const favs = getFavorites();
-            const targets = favs.length > 0 ? favs.map(f => f.name) : (currentName ? [currentName] : []);
-            
-            // Отправляем на сервер (используем text/plain для обхода CORS)
-            fetch(APPS_SCRIPT_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action: 'register', token: token, groups: targets })
-            })
-            .then(response => {
-                if (response.ok) console.log("5. Токен отправлен в Apps Script");
-                else console.error("Ошибка сервера:", response.status);
-            })
-            .catch(e => console.error('Ошибка отправки токена:', e));
-        }
-    } catch (e) {
-        console.error('❌ ОШИБКА получения токена FCM:', e);
-    }
-}
-
-// ==========================================
-// 7. НАВИГАЦИЯ И UI
+// 6. НАВИГАЦИЯ И UI
 // ==========================================
 function updateSettingsUI() {
     const toggle = document.getElementById('theme-toggle');
     if (toggle) toggle.checked = getTheme() === 'dark';
-
-    const notifToggle = document.getElementById('notif-toggle');
-    if (notifToggle) notifToggle.checked = getNotificationsEnabled();
 
     const list = document.getElementById('favorites-list');
     if (list) {
@@ -411,7 +301,6 @@ function openSchedule(type, name, keepDate = false) {
     saveState();
     updateFavoriteUI();
     updateWeekUI();
-    subscribeToPushNotifications();
     showScreen('screen-schedule');
     loadSchedule();
 }
@@ -681,30 +570,3 @@ window.onload = () => {
         showScreen('screen-main');
     }
 };
-// Показ баннера, если уведомления не включены
-function checkNotificationBanner() {
-    const banner = document.getElementById('notif-banner');
-    if (!banner) return;
-    
-    // Показываем баннер, если уведомления не включены и разрешение еще не запрашивалось
-    if (!getNotificationsEnabled() && Notification.permission === 'default') {
-        banner.style.display = 'flex';
-    } else {
-        banner.style.display = 'none';
-    }
-}
-
-// Обработчик кнопки на баннере
-async function enableNotificationsFromBanner() {
-    const banner = document.getElementById('notif-banner');
-    if (banner) banner.style.display = 'none';
-
-    // Включаем уведомления
-    localStorage.setItem('btt_notifications', 'on');
-    await toggleNotifications(); // Твоя функция запроса разрешения
-}
-
-// Вызываем проверку баннера при загрузке
-window.addEventListener('load', () => {
-    setTimeout(checkNotificationBanner, 2000); // Ждем 2 секунды и показываем баннер
-});

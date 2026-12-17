@@ -1,5 +1,7 @@
-// sw.js (Только кэширование)
-const CACHE_NAME = 'btt-schedule-v64'; 
+// ==========================================
+// SW.JS — Только кэширование для офлайн-режима
+// ==========================================
+const CACHE_NAME = 'btt-schedule-v65'; 
 
 const ASSETS = [
   './',
@@ -7,10 +9,10 @@ const ASSETS = [
   './style.css',
   './app.js',
   './logo.png',
-  './manifest.json',
-  './firebase-messaging-sw.js'
+  './manifest.json'
 ];
 
+// Установка: сохраняем файлы в кэш
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(
@@ -18,6 +20,7 @@ self.addEventListener('install', (e) => {
   );
 });
 
+// Активация: удаляем старые версии кэша
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -32,13 +35,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Перехват запросов (Fetch)
 self.addEventListener('fetch', (e) => {
+  // Кэшируем только GET-запросы
   if (e.request.method !== 'GET') return;
-  if (e.request.url.includes('googleapis.com') || e.request.url.includes('firebase')) return;
+
+  // Не кэшируем запросы к API Google (они всегда должны идти в сеть)
+  if (e.request.url.includes('googleapis.com')) return;
 
   e.respondWith(
     fetch(e.request)
       .then((response) => {
+        // Если сеть ответила успешно, обновляем кэш
         if (response && response.ok) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
@@ -46,6 +54,7 @@ self.addEventListener('fetch', (e) => {
         return response;
       })
       .catch(async () => {
+        // Если сети нет, отдаем файл из кэша
         const cached = await caches.match(e.request);
         return cached || new Response('Нет подключения к сети', {
           status: 503,
